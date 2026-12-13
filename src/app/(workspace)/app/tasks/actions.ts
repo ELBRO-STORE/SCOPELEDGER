@@ -1,0 +1,8 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getWorkspace } from "@/lib/workspace";
+const taskInput=z.object({projectId:z.uuid(),title:z.string().trim().min(1).max(250),dueDate:z.iso.date().or(z.literal(""))});
+export async function createTaskAction(form:FormData){const parsed=taskInput.safeParse({projectId:form.get("project_id"),title:form.get("title"),dueDate:form.get("due_date")||""});if(!parsed.success)redirect("/app/tasks?error=Enter+a+task+and+project");const {supabase,user,organizationId}=await getWorkspace();const {data:project}=await supabase.from("projects").select("id").eq("id",parsed.data.projectId).eq("organization_id",organizationId??"").maybeSingle();if(!project)redirect("/app/tasks?error=Project+not+found");const {error}=await supabase.from("project_tasks").insert({project_id:project.id,organization_id:organizationId!,title:parsed.data.title,due_date:parsed.data.dueDate||null,created_by:user.id});if(error)redirect("/app/tasks?error=Unable+to+create+task");revalidatePath("/app/tasks");redirect("/app/tasks?message=Task+created");}
+export async function updateTaskAction(form:FormData){const id=z.uuid().safeParse(form.get("id"));const status=z.enum(["todo","in_progress","done"]).safeParse(form.get("status"));if(!id.success||!status.success)redirect("/app/tasks?error=Invalid+task+update");const {supabase,organizationId}=await getWorkspace();const {error}=await supabase.from("project_tasks").update({status:status.data}).eq("id",id.data).eq("organization_id",organizationId??"");if(error)redirect("/app/tasks?error=Unable+to+update+task");revalidatePath("/app/tasks");redirect("/app/tasks?message=Task+updated");}

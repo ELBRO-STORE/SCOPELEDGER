@@ -1,0 +1,7 @@
+import { z } from "zod";
+
+export const clientSchema = z.object({ name: z.string().trim().min(1).max(120), email: z.email().max(254).or(z.literal("")), company: z.string().max(120).optional(), phone: z.string().max(40).optional() });
+export const projectSchema = z.object({ name: z.string().trim().min(1).max(160), clientId: z.uuid(), budget: z.coerce.number().nonnegative().max(100_000_000), pricingType: z.enum(["fixed", "hourly"]), hourlyRate: z.coerce.number().nonnegative().max(1_000_000).optional(), deadline: z.iso.date().optional(), status: z.enum(["draft","active","on_hold","completed"]).optional() });
+export const scopeSchema = z.object({ title: z.string().trim().min(1).max(160), summary: z.string().max(5000), deliverables: z.array(z.string().trim().min(1).max(500)).max(100), exclusions: z.array(z.string().trim().min(1).max(500)).max(100), milestones: z.array(z.string().trim().min(1).max(500)).max(100), includedRevisions: z.number().int().min(0).max(100), paymentTerms: z.string().max(2000) });
+export const changeRequestSchema = z.object({ projectId: z.uuid(), title: z.string().trim().min(1).max(160), description: z.string().trim().min(1).max(5000) });
+export const changeOrderSchema = z.object({ changeRequestId: z.uuid(), price: z.number().nonnegative().max(100_000_000), estimatedHours: z.number().nonnegative().max(100_000), deadlineImpactDays: z.number().int().min(0).max(3650), details: z.string().max(5000) });

@@ -1,0 +1,7 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { clientSchema } from "@/lib/schemas";
+import { getWorkspace } from "@/lib/workspace";
+export async function createClientAction(form: FormData) { const parsed = clientSchema.safeParse({ name: form.get("name"), email: form.get("email"), company: form.get("company"), phone: form.get("phone") }); if (!parsed.success) redirect("/app/clients/new?error=Check+the+client+details"); const { supabase, user, organizationId } = await getWorkspace(); if (!organizationId) redirect("/app/clients/new?error=Workspace+not+found"); const { error } = await supabase.from("clients").insert({ ...parsed.data, created_by: user.id, organization_id: organizationId }); if (error) redirect(`/app/clients/new?error=${encodeURIComponent(error.code === "42501" ? "You do not have permission to add clients." : "Unable to save client. Check your details.")}`); revalidatePath("/app/clients"); redirect("/app/clients"); }
+export async function archiveClientAction(form: FormData) { const id = String(form.get("id") || ""); const { supabase, organizationId } = await getWorkspace(); if (!organizationId) return; const { error } = await supabase.from("clients").update({ archived_at: new Date().toISOString(), updated_at:new Date().toISOString() }).eq("id", id).eq("organization_id", organizationId); if (error) throw new Error("Unable to archive client."); revalidatePath("/app/clients"); }
